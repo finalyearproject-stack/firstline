@@ -142,8 +142,8 @@ export function SyncScreen() {
 
   return (
     <Screen title="Sending records" back>
-      <div className="card">
-        <div className="card__label">Status</div>
+      <div className="section">
+        <h3 className="section__title">Status</h3>
         <div style={{ fontSize: 22, fontWeight: 700 }}>
           {progress.pending === 0 ? 'Everything sent' : `${progress.pending} waiting to send`}
         </div>
@@ -163,8 +163,8 @@ export function SyncScreen() {
       )}
 
       {progress.state === 'SYNCING' && progress.total > 0 && (
-        <div className="card">
-          <div className="card__label">Sending</div>
+        <div className="section">
+          <h3 className="section__title">Sending</h3>
           <div className="progress">
             <div
               className="progress__bar"
@@ -213,8 +213,8 @@ export function SyncScreen() {
         </Alert>
       )}
 
-      <div className="card">
-        <div className="card__label">Appearance</div>
+      <div className="section">
+        <h3 className="section__title">Appearance</h3>
         <ChoiceGroup
           options={[
             { value: 'system', label: 'Automatic' },
@@ -234,8 +234,8 @@ export function SyncScreen() {
       </div>
 
       {storage && (
-        <div className="card">
-          <div className="card__label">Storage on this phone</div>
+        <div className="section">
+          <h3 className="section__title">Storage on this phone</h3>
           <p className="small" style={{ marginBottom: 0 }}>
             Using {storage.usedMb} MB of {storage.quotaMb} MB available.
           </p>

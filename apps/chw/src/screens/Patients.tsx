@@ -352,7 +352,7 @@ export function PatientDetailScreen() {
           Screening saved
         </div>
       )}
-      <div className="card">
+      <div className="profile">
         <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
           <span
             className="list__avatar"
@@ -383,8 +383,7 @@ export function PatientDetailScreen() {
         </div>
       </div>
 
-      {/* The icon + value + label strip from the profile references, summarising the
-          clinical picture before the visit list rather than making the CHW read it. */}
+      {/* Three figures that sum up the record, set as plain type rather than in a box. */}
       <StatStrip
         items={[
           { icon: IconActivity, value: history.length, label: 'Visits', tone: 'sky' },
@@ -409,53 +408,44 @@ export function PatientDetailScreen() {
       ) : (
         <ul className="list">
           {history.map((entry) => (
-            <li key={entry.visit.id} className="card">
-              <div className="row row--between mb-16">
-                <div className="row" style={{ gap: 10 }}>
-                  <span
-                    className={`chip-icon chip-icon--sm chip-icon--${
-                      entry.triage?.riskLevel === 'RED'
-                        ? 'rose'
-                        : entry.triage?.riskLevel === 'AMBER'
-                          ? 'amber'
-                          : 'green'
-                    }`}
-                  >
-                    <RiskIcon level={entry.triage?.riskLevel ?? 'GREEN'} size={17} />
-                  </span>
-                  <div>
-                    <strong>{formatDate(entry.visit.visitDate)}</strong>
-                    {entry.visit.focus && <div className="muted small">{focusName(entry.visit.focus)}</div>}
+            <li key={entry.visit.id} className="card visit">
+              {/* What a VHT scans for: when, what for, the result, and where the patient was
+                  sent. The readings and the letter open on request. */}
+              <div className="visit__head">
+                <div>
+                  <strong>{formatDate(entry.visit.visitDate)}</strong>
+                  <div className="muted small">
+                    {entry.visit.focus ? focusName(entry.visit.focus) : 'Screening'}
                   </div>
                 </div>
                 {entry.triage && <RiskBadge level={entry.triage.riskLevel} />}
               </div>
 
-              {entry.vitals && describeMeasurements(entry.vitals).length > 0 && (
-                <div className="muted small">{describeMeasurements(entry.vitals).join(' · ')}</div>
+              {entry.referral && (
+                <div className="small visit__referral">Referred to {entry.referral.destination}</div>
+              )}
+              {entry.visit.syncStatus !== 'SYNCED' && (
+                <div className="visit__sync"><SyncBadge status={entry.visit.syncStatus} /></div>
               )}
 
-              {entry.symptoms.length > 0 && (
-                <div className="muted small mt-16">
-                  Symptoms: {entry.symptoms.map((s) => s.symptomName).join(', ')}
-                </div>
-              )}
-
-              {entry.triage && (
-                <p className="small mt-16" style={{ marginBottom: 0 }}>
-                  {entry.triage.recommendation}
-                </p>
+              {(entry.triage || entry.symptoms.length > 0 || (entry.vitals && describeMeasurements(entry.vitals).length > 0)) && (
+                <details className="visit__more">
+                  <summary className="small linkish">What was found</summary>
+                  {entry.vitals && describeMeasurements(entry.vitals).length > 0 && (
+                    <div className="muted small">{describeMeasurements(entry.vitals).join(' · ')}</div>
+                  )}
+                  {entry.symptoms.length > 0 && (
+                    <div className="muted small">Symptoms: {entry.symptoms.map((s) => s.symptomName).join(', ')}</div>
+                  )}
+                  {entry.triage && <p className="small" style={{ marginBottom: 0 }}>{entry.triage.recommendation}</p>}
+                </details>
               )}
 
               {entry.referral && (
-                <div className="mt-16">
-                  <span className="badge badge--PENDING">
-                    Referred to {entry.referral.destination}
-                  </span>
-                  <details className="mt-16">
-                    <summary className="small linkish">Referral letter</summary>
-                    <div className="mt-16">
-                      <ReferralLetter
+                <details className="visit__more">
+                  <summary className="small linkish">Referral letter</summary>
+                  <div className="mt-16">
+                      <ReferralLetter bare
                         input={{
                           referralCode: entry.referral.id.slice(0, 8).toUpperCase(),
                           writtenAt: entry.referral.createdAt,
@@ -477,14 +467,9 @@ export function PatientDetailScreen() {
                           notes: entry.referral.notes,
                         }}
                       />
-                    </div>
-                  </details>
-                </div>
+                  </div>
+                </details>
               )}
-
-              <div className="mt-16">
-                <SyncBadge status={entry.visit.syncStatus} />
-              </div>
             </li>
           ))}
         </ul>

@@ -536,8 +536,8 @@ export function ScreeningScreen() {
           )}
 
           {symptoms.length > 0 && (
-            <div className="card">
-              <div className="card__label">Details</div>
+            <div className="section">
+              <h3 className="section__title">Details</h3>
               {symptoms.map((symptom) => {
                 const definition = SYMPTOM_CATALOGUE.find((d) => d.code === symptom.code);
                 return (

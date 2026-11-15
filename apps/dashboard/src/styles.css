@@ -2403,3 +2403,7 @@ table.grouped .group-row th, table.grouped .group-row td { background: var(--sur
 }
 :root[data-theme='dark'] .care--NEW { color: #f2b86b; }
 :root[data-theme='dark'] .care--NEW::before { background: #f2b86b; }
+
+/* Reading matter beside a card: a heading and space, no box of its own. */
+.plain-section { padding: 4px 4px 0; }
+.plain-section__title { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--ink-900); }

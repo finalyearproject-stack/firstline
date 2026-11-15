@@ -189,7 +189,8 @@ export function PatientScreen() {
               )}
             </Card>
 
-            <Card title="Where">
+            <section className="plain-section">
+              <h3 className="plain-section__title">Where</h3>
               <dl className="place-list">
                 <div><dt>Village</dt><dd>{patient.village}</dd></div>
                 <div><dt>Parish</dt><dd>{status.data?.place?.parish ?? '—'}</dd></div>
@@ -197,10 +198,11 @@ export function PatientScreen() {
                 <div><dt>District</dt><dd>{status.data?.place?.district ?? '—'}</dd></div>
               </dl>
               {!status.data?.place && <p className="small muted">This village has not been placed in a parish yet.</p>}
-            </Card>
+            </section>
 
             {(status.data?.history.length ?? 0) > 0 && (
-              <Card title="Status history">
+              <section className="plain-section">
+                <h3 className="plain-section__title">Status history</h3>
                 <ol className="history">
                   {status.data!.history.map((event) => (
                     <li key={event.id}>
@@ -210,7 +212,7 @@ export function PatientScreen() {
                     </li>
                   ))}
                 </ol>
-              </Card>
+              </section>
             )}
           </div>
 

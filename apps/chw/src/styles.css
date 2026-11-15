@@ -2529,7 +2529,8 @@ span.skeleton-wait { display: inline-block; }
  * a deep-indigo side rail with the product name, and the content gets a wider column.
  * Nothing changes on a phone.
  */
-.app-nav__brand, .app-nav__desk { display: none; }
+/* `.app-nav a` sets display: flex, so the rail-only link needs the same specificity to hide. */
+.app-nav__brand, .app-nav a.app-nav__desk { display: none; }
 :root { --rail: 256px; --rail-bg: #1e1b5c; --rail-ink: #dcdcfb; --rail-ink-2: #a9abef; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --rail-bg: #17154a; } }
 :root[data-theme='dark'] { --rail-bg: #17154a; }
@@ -2565,7 +2566,7 @@ span.skeleton-wait { display: inline-block; }
   .app-nav__brand span { display: grid; gap: 2px; }
   .app-nav__brand strong { color: #ffffff; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
   .app-nav__brand small { color: var(--rail-ink-2); font-size: 12px; }
-  .app-nav__desk { display: flex; }
+  .app-nav a.app-nav__desk { display: flex; }
   .app-nav a {
     flex-direction: row;
     justify-content: flex-start;
@@ -2591,3 +2592,34 @@ span.skeleton-wait { display: inline-block; }
   .welcome .display { font-size: 34px; }
   .shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 }
+
+/* ================================================================== fewer boxes */
+/*
+ * Cards are for things a VHT taps or that stand alone (tiles, list items, a visit, an
+ * alert to act on). Reading matter is set as sections: a bold heading, muted subtext and
+ * space, with a hairline between sections instead of a box around each.
+ */
+.section { margin: 0 0 4px; padding: 4px 2px 20px; }
+.section + .section, .btn + .section, .alert + .section { border-top: 1px solid var(--hairline); padding-top: 20px; }
+.section__title { margin: 0 0 8px; font-size: 15px; font-weight: 650; color: var(--ink-900); }
+
+/* The patient record opens with the person, in type, not in a box. */
+.profile { padding: 4px 2px 18px; }
+.profile h2 { font-size: 24px; }
+
+.stat-strip { border: none; background: none; box-shadow: none; padding: 4px 2px 20px; gap: 0; }
+.stat-strip__item { align-items: flex-start; text-align: left; padding: 0; }
+.stat-strip__item + .stat-strip__item { padding-left: 16px; border-left: 1px solid var(--hairline); }
+.stat-strip__value { font-size: 22px; font-weight: 650; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .stat-strip { background: none; }
+}
+:root[data-theme='dark'] .stat-strip { background: none; }
+
+/* One visit: when, what for, result, referral; details open on request. */
+.visit { display: grid; gap: 8px; }
+.visit__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.visit__referral { color: var(--ink-700); }
+.visit__more summary { cursor: pointer; padding: 2px 0; }
+.visit__more[open] { display: grid; gap: 6px; }
+.letter-card--bare { padding: 0; background: none; border: none; box-shadow: none; }

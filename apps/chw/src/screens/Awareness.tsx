@@ -249,10 +249,9 @@ function AwarenessDetail({ item, onBack }: { item: StoredAwareness; onBack(): vo
         </div>
       )}
 
-      <div className="card">
-        <div className="card__label">{item.category}</div>
+      <div className="section">
+        <h3 className="section__title">{item.category}</h3>
         <p className="muted">{item.summary}</p>
-        <hr style={{ border: 0, borderTop: '1px solid var(--ink-200)', margin: '16px 0' }} />
         <div className="awareness__body">{item.body}</div>
       </div>
     </Screen>

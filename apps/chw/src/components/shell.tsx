@@ -559,12 +559,8 @@ export function StatStrip({
   return (
     <div className="stat-strip">
       {items.map((item) => {
-        const Icon = item.icon;
         return (
           <div key={item.label} className="stat-strip__item">
-            <span className={`chip-icon chip-icon--sm${item.tone ? ` chip-icon--${item.tone}` : ''}`}>
-              <Icon size={17} />
-            </span>
             <span className="stat-strip__value">{item.value}</span>
             <span className="stat-strip__label">{item.label}</span>
           </div>

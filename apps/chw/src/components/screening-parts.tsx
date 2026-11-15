@@ -205,7 +205,7 @@ export function MuacChoice({
  * The referral letter, shown as it will read, with the ways to get it to the facility.
  * Sharing is a deliberate act: the letter carries health information, unlike the SMS.
  */
-export function ReferralLetter({ input }: { input: ReferralLetterInput }) {
+export function ReferralLetter({ input, bare = false }: { input: ReferralLetterInput; bare?: boolean }) {
   const [copied, setCopied] = useState(false);
   const letter = buildReferralLetter(input);
   const text = composeReferralLetter(input);
@@ -243,7 +243,7 @@ export function ReferralLetter({ input }: { input: ReferralLetterInput }) {
     );
 
   return (
-    <div className="card letter-card">
+    <div className={bare ? 'letter-card letter-card--bare' : 'card letter-card'}>
       <article className="ldoc" aria-label="Referral letter">
         <header className="ldoc__head">
           <div>
