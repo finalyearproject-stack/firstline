@@ -135,6 +135,35 @@ describe('locations', () => {
   });
 });
 
+describe('the place a VHT records for a patient', () => {
+  it('keeps the parish, sub-county and district with the patient', async () => {
+    const patient = buildPatient(chw.id, { village: 'Kitemu', parish: 'Kitemu', subCounty: 'Nsangi', district: 'Wakiso' });
+    await request(ctx.app).post('/api/v1/patients').set(bearer(chwToken)).send(patient).expect(201);
+    const res = await request(ctx.app).get(`/api/v1/patients/${patient.id}`).set(bearer(chwToken)).expect(200);
+    expect(res.body.data).toMatchObject({ village: 'Kitemu', parish: 'Kitemu', subCounty: 'Nsangi', district: 'Wakiso' });
+  });
+
+  it('adds a village the VHT placed to the locations list, so districts can report it', async () => {
+    const patient = buildPatient(chw.id, { village: 'Kitemu', parish: 'Kitemu', subCounty: 'Nsangi', district: 'Wakiso' });
+    await request(ctx.app).post('/api/v1/patients').set(bearer(chwToken)).send(patient).expect(201);
+    const res = await request(ctx.app).get('/api/v1/reference/locations').set(bearer(officerToken)).expect(200);
+    expect(res.body.data.locations).toContainEqual({ village: 'Kitemu', parish: 'Kitemu', subCounty: 'Nsangi', district: 'Wakiso' });
+    expect(res.body.data.unplaced).not.toContain('Kitemu');
+  });
+
+  it('never overrides where an administrator has placed a village', async () => {
+    const patient = buildPatient(chw.id, { village: 'Kasangati', parish: 'Wrong', subCounty: 'Wrong', district: 'Wrong' });
+    await request(ctx.app).post('/api/v1/patients').set(bearer(chwToken)).send(patient).expect(201);
+    const res = await request(ctx.app).get('/api/v1/reference/locations').set(bearer(adminToken)).expect(200);
+    expect(res.body.data.locations.find((l: { village: string }) => l.village === 'Kasangati')).toMatchObject({ district: 'Wakiso' });
+  });
+
+  it('still accepts a patient from an older app that sends only the village', async () => {
+    const patient = buildPatient(chw.id, { village: 'Kasangati' });
+    await request(ctx.app).post('/api/v1/patients').set(bearer(chwToken)).send(patient).expect(201);
+  });
+});
+
 describe('patient status', () => {
   it('lets a nurse set one patient’s status, keeping the history', async () => {
     const patient = await screened('Kasangati', 'Amina');

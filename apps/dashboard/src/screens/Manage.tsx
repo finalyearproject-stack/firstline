@@ -68,7 +68,7 @@ export function ReferralsScreen() {
   return (
     <Page
       title="Referrals"
-      subtitle="Most urgent first"
+      subtitle="Patients VHTs have sent to a health facility, most urgent first"
     >
       <div className="filters">
         <SearchField id="referral-search" label="Patient name" placeholder="e.g. Namazzi"
@@ -205,7 +205,7 @@ export function SyncScreen() {
   const health = useResource<SyncHealth>('/dashboard/sync-health');
 
   return (
-    <Page title="Synchronisation">
+    <Page title="Synchronisation" subtitle="Whether records from VHTs’ phones are reaching the server">
       {health.error && <ErrorNotice message={health.error} onRetry={health.reload} />}
 
       {health.loading ? (
@@ -316,6 +316,7 @@ export function UsersScreen() {
   return (
     <Page
       title="Users & roles"
+      subtitle="Who can sign in, and what each role can see and do"
       actions={
         <button type="button" className="btn btn--primary" onClick={() => setCreating((v) => !v)}>
           {creating ? 'Cancel' : '+ Add user'}
@@ -570,6 +571,7 @@ export function AuditScreen() {
   return (
     <Page
       title="Audit log"
+      subtitle="Who viewed or changed patient records, and when"
       actions={
         <div className="field">
           <label htmlFor="action">Action</label>

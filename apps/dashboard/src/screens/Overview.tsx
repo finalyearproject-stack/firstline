@@ -53,6 +53,8 @@ import {
   IconReferrals,
 } from '../components/icons.tsx';
 import { PlaceFilter, SearchField, useLocations, usePlaceFilter } from '../components/places.tsx';
+import { Welcome } from '../components/welcome.tsx';
+import { useAuth } from '../api.ts';
 
 const axis = CHART.axis;
 
@@ -143,6 +145,7 @@ function fillDays(trend: TriagePoint[], from: string, to: string): TriagePoint[]
 
 export function OverviewScreen() {
   const [days, setDays] = useState(30);
+  const { session } = useAuth();
 
   const overview = useResource<Overview>(`/dashboard/overview?days=${days}`, [days]);
   const triage = useResource<{
@@ -174,8 +177,10 @@ export function OverviewScreen() {
   return (
     <Page
       title="Programme overview"
+      subtitle="What Village Health Teams screened, what they found, and what needs attention"
       actions={<RangePicker days={days} onChange={setDays} />}
     >
+      {session && <Welcome username={session.user.username} name={session.user.name} role={session.user.role} />}
       {overview.error && <ErrorNotice message={overview.error} onRetry={overview.reload} />}
 
       {overview.loading ? (
@@ -410,6 +415,7 @@ export function AnalyticsScreen() {
   return (
     <Page
       title="Analytics"
+      subtitle="How screenings and referrals have changed over the chosen period"
       actions={<RangePicker days={days} onChange={setDays} />}
     >
       <div className="grid grid--2 mb-24">
@@ -492,7 +498,7 @@ export function AnalyticsScreen() {
           )}
         </Card>
 
-        <Card title="RED rate by village" hint="Share of screenings flagged urgent">
+        <Card title="Urgent rate by district" hint="Share of each district’s screenings flagged RED">
           {villages.loading ? (
             <Loading rows={5} />
           ) : (villages.data?.length ?? 0) === 0 ? (
@@ -501,13 +507,13 @@ export function AnalyticsScreen() {
             <div className="chart-wrap">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={villages.data!}
+                  data={totalsBy(villages.data!, 'district')}
                   layout="vertical"
                   margin={{ top: 8, right: 16, left: 8, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} horizontal={false} />
                   <XAxis type="number" tick={axis} tickLine={false} axisLine={false} unit="%" />
-                  <YAxis type="category" dataKey="village" tick={axis} tickLine={false} axisLine={false} width={72} />
+                  <YAxis type="category" dataKey="name" tick={axis} tickLine={false} axisLine={false} width={96} />
                   <Tooltip
                     {...TOOLTIP_BAR}
                     formatter={(value: number) => [`${value}%`, 'RED rate']}
@@ -525,29 +531,71 @@ export function AnalyticsScreen() {
 
 // ---------------------------------------------------------------------------
 
-export function VillagesScreen() {
+type Level = 'district' | 'subCounty' | 'parish' | 'village';
+
+const LEVELS: Array<{ value: Level; label: string; noun: string }> = [
+  { value: 'district', label: 'District', noun: 'district' },
+  { value: 'subCounty', label: 'Sub-county', noun: 'sub-county' },
+  { value: 'parish', label: 'Parish', noun: 'parish' },
+  { value: 'village', label: 'Village', noun: 'village' },
+];
+
+const NOT_PLACED = 'Not yet placed';
+
+interface PlaceTotals {
+  name: string;
+  /** The levels above, e.g. "Nangabo · Wakiso" for a parish. */
+  within: string;
+  villages: number;
+  patients: number;
+  visits: number;
+  red: number;
+  amber: number;
+  green: number;
+  referrals: number;
+  redRate: number;
+}
+
+/**
+ * Figures by place. Districts first, because that is how health services are managed;
+ * "Show by" breaks them down to sub-county, parish or village, and the filters and search
+ * narrow to one part of the country. Totals only: no patient can be identified here.
+ */
+export function DistrictsScreen() {
   const [days, setDays] = useState(30);
   const filter = usePlaceFilter();
   const locations = useLocations();
+  const level = (filter.param('by') || 'district') as Level;
   const placeQuery = filter.query.replace(/(^|&)search=[^&]*/, '');
   const villages = useResource<VillageStat[]>(`/dashboard/villages?days=${days}${placeQuery ? `&${placeQuery}` : ''}`, [days, placeQuery]);
 
-  // Search narrows what is already loaded, by any level of the place.
   const term = filter.search.trim().toLowerCase();
-  const rows = (villages.data ?? []).filter((v) =>
+  const matching = (villages.data ?? []).filter((v) =>
     !term || [v.village, v.parish, v.subCounty, v.district].some((name) => name?.toLowerCase().includes(term)));
-  const groups = groupByDistrict(rows);
+  const rows = totalsBy(matching, level);
+  const noun = LEVELS.find((l) => l.value === level)!.noun;
 
   return (
     <Page
-      title="Villages"
-      subtitle="Totals only: no patient can be identified on this page"
+      title="Districts"
+      subtitle="How many people were screened in each place, and how many needed care. Totals only: no patient can be identified here."
       actions={<RangePicker days={days} onChange={setDays} />}
     >
       <div className="filters">
-        <SearchField id="village-search" label="Search" placeholder="Village, parish or sub-county"
+        <SearchField id="place-search" label="Search" placeholder="District, sub-county, parish or village"
           value={filter.search} onChange={filter.setSearch} />
         <PlaceFilter value={filter.place} onChange={filter.setPlace} locations={locations.data?.locations ?? []} />
+        <div className="field">
+          <span className="field__label" id="show-by">Show by</span>
+          <div className="segmented" role="group" aria-labelledby="show-by">
+            {LEVELS.map((option) => (
+              <button key={option.value} type="button" className="segmented__btn" aria-pressed={level === option.value}
+                onClick={() => filter.setParam('by', option.value === 'district' ? '' : option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {villages.error && <ErrorNotice message={villages.error} onRetry={villages.reload} />}
@@ -556,15 +604,15 @@ export function VillagesScreen() {
         {villages.loading ? (
           <Loading rows={6} />
         ) : rows.length === 0 ? (
-          <Empty>No village activity matches in this period.</Empty>
+          <Empty>No screenings match in this period.</Empty>
         ) : (
           <div className="table-wrap">
-            <table className="grouped">
+            <table>
               <thead>
                 <tr>
-                  <th>Village</th>
-                  <th>Parish</th>
-                  <th>Sub-county</th>
+                  <th>{LEVELS.find((l) => l.value === level)!.label}</th>
+                  {level !== 'district' && <th>Within</th>}
+                  {level !== 'village' && <th className="num">Villages</th>}
                   <th className="num">Patients</th>
                   <th className="num">Screenings</th>
                   <th className="num">RED</th>
@@ -574,79 +622,68 @@ export function VillagesScreen() {
                   <th className="num">RED rate</th>
                 </tr>
               </thead>
-              {groups.map((group) => (
-                <tbody key={group.district}>
-                  {/* The district line carries the district's own totals. */}
-                  <tr className="group-row">
-                    <th scope="rowgroup" colSpan={3}>
-                      {group.district === UNPLACED ? 'Not yet placed in a parish' : `${group.district} district`}
-                      <span className="muted"> · {group.rows.length} {group.rows.length === 1 ? 'village' : 'villages'}</span>
-                    </th>
-                    <td className="num">{group.total.patients}</td>
-                    <td className="num">{group.total.visits}</td>
-                    <td className="num">{group.total.red}</td>
-                    <td className="num">{group.total.amber}</td>
-                    <td className="num">{group.total.green}</td>
-                    <td className="num">{group.total.referrals}</td>
-                    <td className="num">{group.total.redRate}%</td>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={`${row.within}|${row.name}`}>
+                    <td><strong>{row.name}</strong></td>
+                    {level !== 'district' && <td className="small muted">{row.within || '—'}</td>}
+                    {level !== 'village' && <td className="num">{row.villages}</td>}
+                    <td className="num">{row.patients}</td>
+                    <td className="num">{row.visits}</td>
+                    <td className="num" style={{ color: 'var(--red)', fontWeight: 650 }}>{row.red}</td>
+                    <td className="num" style={{ color: 'var(--amber)' }}>{row.amber}</td>
+                    <td className="num" style={{ color: 'var(--green)' }}>{row.green}</td>
+                    <td className="num">{row.referrals}</td>
+                    <td className="num">{row.redRate}%</td>
                   </tr>
-                  {group.rows.map((village) => (
-                    <tr key={village.village}>
-                      <td><strong>{village.village}</strong></td>
-                      <td>{village.parish ?? '—'}</td>
-                      <td>{village.subCounty ?? '—'}</td>
-                      <td className="num">{village.patients}</td>
-                      <td className="num">{village.visits}</td>
-                      <td className="num" style={{ color: 'var(--red)', fontWeight: 650 }}>{village.red}</td>
-                      <td className="num" style={{ color: 'var(--amber)' }}>{village.amber}</td>
-                      <td className="num" style={{ color: 'var(--green)' }}>{village.green}</td>
-                      <td className="num">{village.referrals}</td>
-                      <td className="num">{village.redRate}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              ))}
+                ))}
+              </tbody>
             </table>
           </div>
+        )}
+        {rows.length > 0 && (
+          <p className="small muted" style={{ margin: '14px 0 0' }}>
+            {rows.length} {rows.length === 1 ? noun : `${noun === 'parish' ? 'parishes' : noun === 'sub-county' ? 'sub-counties' : `${noun}s`}`}, highest share of urgent results first.
+            {rows.some((r) => r.name === NOT_PLACED) && ' “Not yet placed” counts villages recorded without their district.'}
+          </p>
         )}
       </Card>
     </Page>
   );
 }
 
-const UNPLACED = '\u0000unplaced';
-
-/** Villages grouped by district (unplaced last), sorted by sub-county, parish and name. */
-function groupByDistrict(rows: VillageStat[]) {
-  const map = new Map<string, VillageStat[]>();
-  for (const row of rows) {
-    const key = row.district ?? UNPLACED;
-    map.set(key, [...(map.get(key) ?? []), row]);
+/** Adds village figures up to the chosen level, highest RED rate first. */
+function totalsBy(villages: VillageStat[], level: Level): PlaceTotals[] {
+  const map = new Map<string, PlaceTotals & { names: Set<string> }>();
+  for (const v of villages) {
+    const placed = Boolean(v.district);
+    const name = level === 'village' ? v.village : placed ? (level === 'district' ? v.district! : level === 'subCounty' ? v.subCounty! : v.parish!) : NOT_PLACED;
+    const within = !placed
+      ? ''
+      : level === 'village'
+        ? `${v.parish} · ${v.subCounty} · ${v.district}`
+        : level === 'parish'
+          ? `${v.subCounty} · ${v.district}`
+          : level === 'subCounty'
+            ? v.district!
+            : '';
+    const key = `${within}|${name}`;
+    const row = map.get(key) ?? { name, within, villages: 0, patients: 0, visits: 0, red: 0, amber: 0, green: 0, referrals: 0, redRate: 0, names: new Set<string>() };
+    row.names.add(v.village);
+    row.patients += v.patients;
+    row.visits += v.visits;
+    row.red += v.red;
+    row.amber += v.amber;
+    row.green += v.green;
+    row.referrals += v.referrals;
+    map.set(key, row);
   }
-  return [...map.entries()]
-    .sort(([a], [b]) => (a === UNPLACED ? 1 : b === UNPLACED ? -1 : a.localeCompare(b)))
-    .map(([district, list]) => {
-      const sorted = [...list].sort((a, b) =>
-        (a.subCounty ?? '').localeCompare(b.subCounty ?? '') ||
-        (a.parish ?? '').localeCompare(b.parish ?? '') ||
-        a.village.localeCompare(b.village));
-      const sum = (key: 'patients' | 'visits' | 'red' | 'amber' | 'green' | 'referrals') =>
-        sorted.reduce((total, row) => total + row[key], 0);
-      const screened = sum('red') + sum('amber') + sum('green');
-      return {
-        district,
-        rows: sorted,
-        total: {
-          patients: sum('patients'),
-          visits: sum('visits'),
-          red: sum('red'),
-          amber: sum('amber'),
-          green: sum('green'),
-          referrals: sum('referrals'),
-          redRate: screened > 0 ? Math.round((sum('red') / screened) * 1000) / 10 : 0,
-        },
-      };
-    });
+  return [...map.values()]
+    .map(({ names, ...row }) => {
+      const screened = row.red + row.amber + row.green;
+      return { ...row, villages: names.size, redRate: screened > 0 ? Math.round((row.red / screened) * 1000) / 10 : 0 };
+    })
+    .sort((a, b) => (a.name === NOT_PLACED ? 1 : b.name === NOT_PLACED ? -1 : b.redRate - a.redRate || a.name.localeCompare(b.name)));
 }
 
 // ---------------------------------------------------------------------------
@@ -658,7 +695,7 @@ export function ChwScreen() {
   return (
     <Page
       title="CHW activity"
-      subtitle="A VHT is flagged once their phone has not sent records for 2 days"
+      subtitle="What each VHT has done, and whether their phone is sending records. A VHT is flagged after 2 days without sending."
       actions={<RangePicker days={days} onChange={setDays} />}
     >
       {chws.error && <ErrorNotice message={chws.error} onRetry={chws.reload} />}

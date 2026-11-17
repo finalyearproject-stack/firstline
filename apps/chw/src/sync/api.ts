@@ -141,6 +141,18 @@ export function fetchAwareness(token: string): Promise<AwarenessItem[]> {
   return apiFetch<{ data: AwarenessItem[] }>('/awareness', { token }).then((r) => r.data);
 }
 
+export interface PlaceRow {
+  village: string;
+  parish: string;
+  subCounty: string;
+  district: string;
+}
+
+/** Every placed village, so registration can suggest names and fill in the rest. */
+export function fetchLocations(token: string): Promise<PlaceRow[]> {
+  return apiFetch<{ data: { locations: PlaceRow[] } }>('/reference/locations', { token }).then((r) => r.data.locations);
+}
+
 export function fetchSyncStatus(
   token: string,
 ): Promise<{ recordsReceived: number; lastSyncAt: string | null }> {

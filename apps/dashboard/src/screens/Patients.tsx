@@ -73,7 +73,7 @@ export function PatientsScreen() {
   const pages = result?.pagination.totalPages ?? 1;
 
   return (
-    <Page title="Patients" subtitle="Not yet reviewed and most urgent first">
+    <Page title="Patients" subtitle="Every patient VHTs have screened. Open one to record how they are doing; those not yet reviewed come first.">
       <div className="filters">
         <SearchField id="patient-search" label="Name or ID" placeholder="e.g. Namazzi"
           value={filter.search} onChange={filter.setSearch} />

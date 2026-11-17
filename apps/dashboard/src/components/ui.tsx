@@ -151,7 +151,7 @@ const NAV: Array<{ section: string; items: NavItem[] }> = [
     items: [
       { to: '/', label: 'Overview', icon: IconOverview },
       { to: '/analytics', label: 'Analytics', icon: IconAnalytics },
-      { to: '/villages', label: 'Villages', icon: IconVillages },
+      { to: '/districts', label: 'Districts', icon: IconVillages },
       { to: '/trends', label: 'Symptom trends', icon: IconActivity },
     ],
   },
@@ -317,7 +317,7 @@ export function Shell({ children }: { children: ReactNode }) {
 // "More" sheet holding every destination plus the account controls.
 
 /** Order of preference for the bottom tabs; the role's first four permitted win. */
-const TAB_PRIORITY = ['/', '/patients', '/referrals', '/analytics', '/trends', '/villages', '/chws', '/sync'];
+const TAB_PRIORITY = ['/', '/patients', '/referrals', '/analytics', '/trends', '/districts', '/chws', '/sync'];
 
 const SHORT_LABEL: Record<string, string> = {
   '/trends': 'Trends',

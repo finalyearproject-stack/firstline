@@ -92,6 +92,10 @@ export interface Patient {
   age: number;
   sex: Sex;
   village: string;
+  /** Where the village sits, as the VHT recorded it; absent on older records. */
+  parish?: string | null;
+  subCounty?: string | null;
+  district?: string | null;
   phone: string | null;
   consentStatus: ConsentStatus;
   /** UUID of the CHW who registered the patient; used for ownership checks. */

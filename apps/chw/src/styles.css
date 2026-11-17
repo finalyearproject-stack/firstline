@@ -2623,3 +2623,65 @@ span.skeleton-wait { display: inline-block; }
 .visit__more summary { cursor: pointer; padding: 2px 0; }
 .visit__more[open] { display: grid; gap: 6px; }
 .letter-card--bare { padding: 0; background: none; border: none; box-shadow: none; }
+
+/* ================================================================== sign-in */
+/* Set-up and PIN unlock open on the brand indigo, with the form on a white sheet that
+   rises over it. */
+.auth {
+  max-width: 480px;
+  padding: 0;
+  background-color: var(--welcome);
+  background-image: none;
+}
+.auth__hero {
+  position: relative;
+  padding: max(34px, env(safe-area-inset-top)) 24px 36px;
+  color: #ffffff;
+  animation: rise 0.34s var(--ease-out) both;
+}
+.auth__brand { animation: none; }
+.auth__mark { width: 44px; height: 44px; color: #6f72ef; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); border-radius: 12px; }
+.auth__name { color: #ffffff; font-size: 20px; }
+.auth__tag { color: var(--welcome-ink-2); }
+.auth__sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 22px max(20px, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--canvas);
+  box-shadow: 0 -10px 30px rgba(10, 10, 60, 0.18);
+  animation: sheet-up 0.4s var(--ease-out) 0.05s both;
+}
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+.auth__sheet .auth__body { padding: 8px 0 24px; justify-content: flex-start; }
+.auth__sheet .auth__body.pin { justify-content: center; }
+.auth__title { font-size: 26px; }
+
+/* PIN keys: soft tinted keys rather than outlined boxes. */
+.auth .pin__key { border: none; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px -2px rgba(30, 30, 90, 0.10); font-weight: 600; }
+.auth .pin__key--quiet { background: transparent; box-shadow: none; color: var(--ink-600); font-size: 16px; }
+.auth .pin__key:active { background: var(--brand-50); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .auth .pin__key { background: var(--surface-2); box-shadow: none; }
+  :root:not([data-theme='light']) .auth .pin__key--quiet { background: transparent; }
+}
+:root[data-theme='dark'] .auth .pin__key { background: var(--surface-2); box-shadow: none; }
+:root[data-theme='dark'] .auth .pin__key--quiet { background: transparent; }
+
+/* On a wide screen the sign-in stands as one phone-width column on the indigo. */
+@media (min-width: 640px) {
+  body:has(.auth) { background-color: var(--welcome); background-image: none; }
+  .auth { min-height: auto; margin: 6vh auto; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 30, 0.35); }
+  .auth__sheet { border-radius: 28px 28px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .auth__hero, .auth__sheet { animation: none; } }
+
+/* First-open card on Home: how a screening goes, in three steps. */
+.intro-card { margin: 0 0 24px; padding: 18px 18px 16px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.intro-card__title { margin: 0 0 10px; font-size: 17px; }
+.intro-card__steps { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+.intro-card__steps li::marker { color: var(--brand-ink); font-weight: 700; }
+.intro-card__note { margin: 0 0 12px; font-size: 14px; color: var(--ink-600); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .intro-card { background: var(--surface-2); box-shadow: none; } }
+:root[data-theme='dark'] .intro-card { background: var(--surface-2); box-shadow: none; }

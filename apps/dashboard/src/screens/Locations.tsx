@@ -60,7 +60,7 @@ export function LocationsScreen() {
   );
 
   return (
-    <Page title="Locations" subtitle="Each village’s parish, sub-county and district">
+    <Page title="Locations" subtitle="Where each village sits, so figures can be grouped by district, sub-county and parish">
       {locations.error && <ErrorNotice message={locations.error} onRetry={locations.reload} />}
 
       <div className="grid grid--patient">

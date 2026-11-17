@@ -46,6 +46,9 @@ export interface PatientView {
   age: number;
   sex: Sex;
   village: string;
+  parish: string | null;
+  subCounty: string | null;
+  district: string | null;
   consentStatus: ConsentStatus;
   createdBy: string;
   createdAt: string;
@@ -156,6 +159,10 @@ export interface NewPatientInput {
   age: number;
   sex: Sex;
   village: string;
+  /** Asked for on the registration form; optional so older callers still work. */
+  parish?: string | null;
+  subCounty?: string | null;
+  district?: string | null;
   consentStatus: ConsentStatus;
 }
 
@@ -171,6 +178,9 @@ export async function createPatient(
     id,
     localId: shortCode('P'),
     ...input,
+    parish: input.parish ?? null,
+    subCounty: input.subCounty ?? null,
+    district: input.district ?? null,
     createdBy: chwId,
     createdAt: now,
     updatedAt: now,
@@ -189,6 +199,9 @@ export async function createPatient(
     age: input.age,
     sex: input.sex,
     village: input.village,
+    parish: input.parish ?? null,
+    subCounty: input.subCounty ?? null,
+    district: input.district ?? null,
     consentStatus: input.consentStatus,
     createdBy: chwId,
     createdAt: now,
@@ -229,6 +242,9 @@ export async function updatePatient(
     age: next.age,
     sex: next.sex,
     village: next.village,
+    parish: next.parish,
+    subCounty: next.subCounty,
+    district: next.district,
     consentStatus: next.consentStatus,
     createdBy: next.createdBy,
     createdAt: next.createdAt,
@@ -254,6 +270,9 @@ function toWirePatient(view: PatientView) {
     age: view.age,
     sex: view.sex,
     village: view.village,
+    parish: view.parish,
+    subCounty: view.subCounty,
+    district: view.district,
     phone: view.phone,
     consentStatus: view.consentStatus,
     createdBy: view.createdBy,
@@ -281,6 +300,9 @@ async function decryptPatient(key: CryptoKey, row: StoredPatient): Promise<Patie
     age: row.age,
     sex: row.sex,
     village: row.village,
+    parish: row.parish ?? null,
+    subCounty: row.subCounty ?? null,
+    district: row.district ?? null,
     consentStatus: row.consentStatus,
     createdBy: row.createdBy,
     createdAt: row.createdAt,

@@ -44,6 +44,10 @@ export interface StoredPatient {
   age: number;
   sex: Sex;
   village: string;
+  /** Where the village sits; absent on patients saved by older versions. */
+  parish?: string | null;
+  subCounty?: string | null;
+  district?: string | null;
   consentStatus: ConsentStatus;
   createdBy: string;
   createdAt: string;
@@ -205,6 +209,8 @@ export const META_KEYS = {
   session: 'session', // encrypted: { token, expiresAt, user }
   ruleset: 'triage.ruleset',
   lastSyncAt: 'sync.lastAt',
+  locations: 'reference.locations',
+  lastPlace: 'patients.lastPlace',
   deviceId: 'device.id',
   awarenessSeeded: 'awareness.seeded',
   recentFacilities: 'referral.recentFacilities',

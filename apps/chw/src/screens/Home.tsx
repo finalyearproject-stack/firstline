@@ -15,6 +15,7 @@ import { IconChevronRight, IconLock, IconPlus, IconSync } from '../components/ic
 import { deviceStats, listRecentScreenings, type DeviceStats, type RecentScreening } from '../db/repository.ts';
 import { useSession, useUnlocked } from '../state/session.tsx';
 import { useSync } from '../state/sync.tsx';
+import { getMeta, setMeta } from '../db/local.ts';
 
 /**
  * Greeting in Luganda, the language of the demonstration villages: "Wasuze otya" (how
@@ -54,6 +55,16 @@ export function HomeScreen() {
   }, [key, progress.pending, progress.state]);
 
   const due = stats?.followUpsDue ?? 0;
+
+  // Shown until the VHT dismisses it: the three steps of a screening, in plain words.
+  const [showIntro, setShowIntro] = useState(false);
+  useEffect(() => {
+    void getMeta<boolean>('intro.done').then((done) => setShowIntro(!done));
+  }, []);
+  const dismissIntro = () => {
+    setShowIntro(false);
+    void setMeta('intro.done', true);
+  };
 
   return (
     <Screen
@@ -103,6 +114,19 @@ export function HomeScreen() {
         </Link>
       </div>
       </section>
+
+      {showIntro && (
+        <section className="intro-card" aria-labelledby="intro-title">
+          <h2 id="intro-title" className="intro-card__title">How FirstLine works</h2>
+          <ol className="intro-card__steps">
+            <li>Choose what you are screening for, below.</li>
+            <li>Pick the patient, or register them, and record what you see and measure.</li>
+            <li>FirstLine tells you what to do: refer, follow up or give advice.</li>
+          </ol>
+          <p className="intro-card__note">It all works without internet. Your records send themselves when there is signal.</p>
+          <button type="button" className="btn btn--secondary btn--sm" onClick={dismissIntro}>Got it</button>
+        </section>
+      )}
 
       {/* The way into a screening: what it is for, then who. */}
       <div className="section-head">

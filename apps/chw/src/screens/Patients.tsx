@@ -33,6 +33,8 @@ import {
   RiskIcon,
 } from '../components/icons.tsx';
 import { useUnlocked } from '../state/session.tsx';
+import { META_KEYS, getMeta, setMeta } from '../db/local.ts';
+import { fetchLocations, type PlaceRow } from '../sync/api.ts';
 import {
   createPatient,
   getPatient,
@@ -143,7 +145,7 @@ const SEX_OPTIONS = SEXES.map((value) => ({
 }));
 
 export function NewPatientScreen() {
-  const { key, user } = useUnlocked();
+  const { key, user, token } = useUnlocked();
   const navigate = useNavigate();
   // Registering from "New screening" carries on into the screening with its focus.
   const thenFocus = useSearchParams()[0].get('focus');
@@ -153,6 +155,57 @@ export function NewPatientScreen() {
   const [age, setAge] = useState('');
   const [sex, setSex] = useState<Sex | null>(null);
   const [village, setVillage] = useState(user.village ?? '');
+  const [parish, setParish] = useState('');
+  const [subCounty, setSubCounty] = useState('');
+  const [district, setDistrict] = useState('');
+  const [places, setPlaces] = useState<PlaceRow[]>([]);
+
+  // Where the patient lives, down to the district. Most patients live where the VHT
+  // works, so the form starts from the last patient's place, or the VHT's own village;
+  // known villages fill in the rest, from a list kept on the phone for offline use.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const cached = (await getMeta<PlaceRow[]>(META_KEYS.locations)) ?? [];
+      const last = await getMeta<{ village: string; parish: string; subCounty: string; district: string }>(META_KEYS.lastPlace);
+      if (cancelled) return;
+      setPlaces(cached);
+      // Fills only what is still empty, so nothing the VHT has typed is overwritten.
+      const fill = (list: PlaceRow[]) => {
+        const start = last ?? list.find((row) => row.village.toLowerCase() === (user.village ?? '').toLowerCase());
+        if (!start) return;
+        setVillage((v) => v || start.village);
+        setParish((v) => v || start.parish);
+        setSubCounty((v) => v || start.subCounty);
+        setDistrict((v) => v || start.district);
+      };
+      fill(cached);
+      if (token && navigator.onLine) {
+        try {
+          const fresh = await fetchLocations(token);
+          await setMeta(META_KEYS.locations, fresh);
+          if (!cancelled) {
+            setPlaces(fresh);
+            fill(fresh);
+          }
+        } catch {
+          // Offline or refused: the copy on the phone is used.
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [token, user.village]);
+
+  function chooseVillage(next: string) {
+    setVillage(next);
+    const known = places.find((row) => row.village.toLowerCase() === next.trim().toLowerCase());
+    if (known) {
+      setParish(known.parish);
+      setSubCounty(known.subCounty);
+      setDistrict(known.district);
+    }
+  }
+  const optionsFor = (pick: (row: PlaceRow) => string) => [...new Set(places.map(pick))].sort();
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState<ConsentStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -185,7 +238,13 @@ export function NewPatientScreen() {
         age: ageNumber,
         sex,
         village: village.trim(),
+        parish: parish.trim(),
+        subCounty: subCounty.trim(),
+        district: district.trim(),
         consentStatus: consent,
+      });
+      await setMeta(META_KEYS.lastPlace, {
+        village: village.trim(), parish: parish.trim(), subCounty: subCounty.trim(), district: district.trim(),
       });
       navigate(thenFocus ? `/screen/${patient.id}?focus=${encodeURIComponent(thenFocus)}` : `/patients/${patient.id}`, { replace: true });
     } catch (caught) {
@@ -236,11 +295,28 @@ export function NewPatientScreen() {
           <input
             className="input"
             value={village}
-            onChange={(event) => setVillage(event.target.value)}
+            list="place-villages"
+            onChange={(event) => chooseVillage(event.target.value)}
             autoCapitalize="words"
             required
           />
         </Field>
+        <Field label="Parish">
+          <input className="input" value={parish} list="place-parishes" autoCapitalize="words" required
+            onChange={(event) => setParish(event.target.value)} />
+        </Field>
+        <Field label="Sub-county">
+          <input className="input" value={subCounty} list="place-subcounties" autoCapitalize="words" required
+            onChange={(event) => setSubCounty(event.target.value)} />
+        </Field>
+        <Field label="District">
+          <input className="input" value={district} list="place-districts" autoCapitalize="words" required
+            onChange={(event) => setDistrict(event.target.value)} />
+        </Field>
+        <datalist id="place-villages">{optionsFor((r) => r.village).map((v) => <option key={v} value={v} />)}</datalist>
+        <datalist id="place-parishes">{optionsFor((r) => r.parish).map((v) => <option key={v} value={v} />)}</datalist>
+        <datalist id="place-subcounties">{optionsFor((r) => r.subCounty).map((v) => <option key={v} value={v} />)}</datalist>
+        <datalist id="place-districts">{optionsFor((r) => r.district).map((v) => <option key={v} value={v} />)}</datalist>
 
         <Field label="Phone number" hint="Optional. Used only to send a referral reminder.">
           <input
@@ -367,6 +443,7 @@ export function PatientDetailScreen() {
             </h2>
             <div className="muted small" style={{ marginTop: 3 }}>
               {patient.age} years · {patient.sex.toLowerCase()} · {patient.village}
+              {patient.district && <> · {patient.parish} parish, {patient.district}</>}
             </div>
             <div className="list__tags">
               <span className="badge badge--SYNCED" style={{ textTransform: 'none' }}>

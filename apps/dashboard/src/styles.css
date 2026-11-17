@@ -2381,16 +2381,9 @@ table.grouped .group-row th, table.grouped .group-row td { background: var(--sur
 }
 .login__panel-brand { display: flex; align-items: center; gap: 12px; color: #6f72ef; }
 .login__panel-brand span { color: #ffffff; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
-.login__headline { margin: 0 0 22px; max-width: 26ch; color: #ffffff; font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; }
-.login__points { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; max-width: 42ch; font-size: 15px; line-height: 1.5; }
-.login__points li { position: relative; padding-left: 20px; }
-.login__points li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 8px; border-radius: 50%; background: #8b8ef3; }
-.login__foot { margin: 0; font-size: 13px; color: var(--side-ink-2); }
 @media (max-width: 900px) {
   .login { grid-template-columns: minmax(0, 1fr); }
   .login__panel { gap: 18px; padding: 28px 24px; }
-  .login__points, .login__foot { display: none; }
-  .login__headline { margin: 0; font-size: 22px; }
 }
 .login__brand--plain { text-align: left; margin-bottom: 22px; }
 /* On a phone the brand panel is a short band above the form. */
@@ -2407,3 +2400,49 @@ table.grouped .group-row th, table.grouped .group-row td { background: var(--sur
 /* Reading matter beside a card: a heading and space, no box of its own. */
 .plain-section { padding: 4px 4px 0; }
 .plain-section__title { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--ink-900); }
+
+/* Sign-in: the indigo panel carries only the mark and name, centred; the form stands on
+   the page without a box of its own. */
+.login__panel { justify-content: center; align-items: center; background-image: none; }
+.login__panel-brand { flex-direction: column; gap: 18px; }
+.login__panel-brand span { font-size: 34px; letter-spacing: -0.03em; }
+.login .login__card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  width: min(360px, calc(100% - 48px));
+}
+.login .login__card h1 { font-size: 28px; letter-spacing: -0.03em; }
+.login .login__card .btn { min-height: 46px; font-size: 15px; }
+.login .login__card .input { min-height: 46px; }
+.login .login__card > p { text-align: left !important; }
+@media (max-width: 900px) {
+  .login__panel { padding: 22px 24px; }
+  .login__panel-brand { flex-direction: row; gap: 12px; }
+  .login__panel-brand svg { width: 36px; height: 36px; }
+  .login__panel-brand span { font-size: 20px; }
+}
+
+/* "Show by" label above its segmented control, like the other filters' labels. */
+.filters .field__label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 650; color: var(--ink-600); }
+.filters .segmented { min-height: 40px; }
+
+/* First-visit welcome on the overview: what this is for, and what you can do here. */
+.welcome-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: var(--th-bg);
+}
+.welcome-note__title { margin: 0 0 6px; font-size: 18px; font-weight: 650; color: var(--ink-900); }
+.welcome-note__body { margin: 0 0 10px; max-width: 70ch; color: var(--ink-700); }
+.welcome-note__links { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.welcome-note__links a { font-weight: 600; color: var(--brand-ink); text-decoration: none; }
+.welcome-note__links a::after { content: ' →'; }
+.welcome-note__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .welcome-note { flex-direction: column; } }

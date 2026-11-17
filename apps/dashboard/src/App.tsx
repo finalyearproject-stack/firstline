@@ -15,7 +15,7 @@ import {
 } from './api.ts';
 import { Mark } from './components/mark.tsx';
 import { Shell } from './components/ui.tsx';
-import { AnalyticsScreen, ChwScreen, OverviewScreen, VillagesScreen } from './screens/Overview.tsx';
+import { AnalyticsScreen, ChwScreen, DistrictsScreen, OverviewScreen } from './screens/Overview.tsx';
 import { AuditScreen, ReferralsScreen, RulesScreen, SyncScreen, UsersScreen } from './screens/Manage.tsx';
 import { TrendsScreen } from './screens/Trends.tsx';
 import { PatientScreen, PatientsScreen } from './screens/Patients.tsx';
@@ -74,20 +74,11 @@ function LoginScreen() {
 
   return (
     <div className="login">
-      <section className="login__panel">
+      <section className="login__panel" aria-hidden="true">
         <div className="login__panel-brand">
-          <Mark size={40} />
+          <Mark size={64} />
           <span>FirstLine</span>
         </div>
-        <div>
-          <h2 className="login__headline">Screening and referral, from the village to the district.</h2>
-          <ul className="login__points">
-            <li>VHTs screen and refer on the phone, with or without a network.</li>
-            <li>Nurses follow each referral and each patient’s status.</li>
-            <li>Districts see trends by place, never patients’ names.</li>
-          </ul>
-        </div>
-        <p className="login__foot">Ministry of Health VHT guidelines (2010) · WHO danger signs</p>
       </section>
       <div className="login__card">
         <div className="login__brand login__brand--plain">
@@ -165,7 +156,9 @@ function Router() {
       <Routes>
         <Route path="/" element={<OverviewScreen />} />
         <Route path="/analytics" element={<AnalyticsScreen />} />
-        <Route path="/villages" element={<VillagesScreen />} />
+        <Route path="/districts" element={<DistrictsScreen />} />
+        {/* The page was called Villages; old links still arrive. */}
+        <Route path="/villages" element={<Navigate to="/districts" replace />} />
         <Route path="/trends" element={<TrendsScreen />} />
         <Route path="/chws" element={<ChwScreen />} />
         <Route path="/sync" element={<SyncScreen />} />

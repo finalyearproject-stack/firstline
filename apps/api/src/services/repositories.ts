@@ -57,6 +57,9 @@ export function mapPatient(row: Row): Patient {
     age: Number(row.age),
     sex: row.sex as Sex,
     village: row.village as string,
+    parish: (row.parish as string) ?? null,
+    subCounty: (row.sub_county as string) ?? null,
+    district: (row.district as string) ?? null,
     phone: (row.phone as string) ?? null,
     consentStatus: row.consent_status as ConsentStatus,
     createdBy: row.created_by as string,
@@ -163,21 +166,37 @@ export function mapReferral(row: Row): Referral {
  */
 
 export async function upsertPatient(db: Db, p: Patient): Promise<void> {
+  const parish = p.parish?.trim() || null;
+  const subCounty = p.subCounty?.trim() || null;
+  const district = p.district?.trim() || null;
   await db.run(
-    'INSERT INTO patients (id, local_id, first_name, last_name, age, sex, village, phone,' +
-      ' consent_status, created_by, created_at, updated_at, version)' +
-      ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)' +
+    'INSERT INTO patients (id, local_id, first_name, last_name, age, sex, village, parish, sub_county, district,' +
+      ' phone, consent_status, created_by, created_at, updated_at, version)' +
+      ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)' +
       ' ON CONFLICT (id) DO UPDATE SET' +
       '  local_id = excluded.local_id, first_name = excluded.first_name,' +
       '  last_name = excluded.last_name, age = excluded.age, sex = excluded.sex,' +
-      '  village = excluded.village, phone = excluded.phone,' +
+      '  village = excluded.village, parish = excluded.parish, sub_county = excluded.sub_county,' +
+      '  district = excluded.district, phone = excluded.phone,' +
       '  consent_status = excluded.consent_status, updated_at = excluded.updated_at,' +
       '  version = excluded.version',
     [
-      p.id, p.localId, p.firstName, p.lastName, p.age, p.sex, p.village, p.phone,
-      p.consentStatus, p.createdBy, p.createdAt, p.updatedAt, p.version,
+      p.id, p.localId, p.firstName, p.lastName, p.age, p.sex, p.village, parish, subCounty, district,
+      p.phone, p.consentStatus, p.createdBy, p.createdAt, p.updatedAt, p.version,
     ],
   );
+
+  // A village the VHT has placed fully, and that nobody has placed yet, joins the
+  // locations list, so districts and parishes can be reported without an administrator
+  // typing every village in first. An administrator's placement always stands.
+  if (parish && subCounty && district) {
+    const now = new Date().toISOString();
+    await db.run(
+      'INSERT INTO locations (village, parish, sub_county, district, created_at, updated_at)' +
+        ' VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (village) DO NOTHING',
+      [p.village.trim(), parish, subCounty, district, now, now],
+    );
+  }
 }
 
 export async function upsertVisit(db: Db, v: Visit): Promise<void> {

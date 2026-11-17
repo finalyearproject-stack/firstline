@@ -22,15 +22,19 @@ const PIN_MAX = 12;
 const DASHBOARD_URL: string | undefined =
   import.meta.env.VITE_DASHBOARD_URL ?? (import.meta.env.DEV ? 'http://localhost:5174/' : undefined);
 
+/** The top of every sign-in screen: the mark and name on the brand indigo. The form
+ *  sits below on a white sheet that rises over it. */
 function Brand() {
   return (
-    <div className="auth__brand">
-      <AppMark size={40} className="auth__mark" />
-      <div>
-        <div className="auth__name">FirstLine</div>
-        <div className="auth__tag">Village Health Team screening</div>
+    <header className="auth__hero">
+      <div className="auth__brand">
+        <AppMark size={44} className="auth__mark" />
+        <div>
+          <div className="auth__name">FirstLine</div>
+          <div className="auth__tag">Village Health Team screening</div>
+        </div>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -168,6 +172,7 @@ export function UnlockScreen() {
     <div className="auth">
       <Brand />
 
+      <div className="auth__sheet">
       <div className="auth__body pin">
         <h1 className="auth__title">{user ? `Welcome back, ${user.name.split(' ')[0]}` : 'Welcome back'}</h1>
         <p className="auth__sub">Enter your PIN to open FirstLine. No internet is needed.</p>
@@ -192,6 +197,7 @@ export function UnlockScreen() {
       </div>
 
       <SecurityNote>Patient records on this phone are encrypted with your PIN.</SecurityNote>
+      </div>
     </div>
   );
 }
@@ -260,6 +266,7 @@ export function SetupScreen() {
       <ConnectionToast online={online} />
       <Brand />
 
+      <div className="auth__sheet">
       <div className="auth__body">
         <Steps current={step === 'account' ? 1 : 2} total={2} />
 
@@ -364,6 +371,7 @@ export function SetupScreen() {
       <SecurityNote>
         Your PIN is never stored. If you forget it, your supervisor will set the phone up again.
       </SecurityNote>
+      </div>
     </div>
   );
 }

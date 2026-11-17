@@ -81,6 +81,10 @@ export const patientSchema = z.object({
   age: z.number().int().min(0).max(130),
   sex: z.enum(SEXES),
   village: z.string().trim().min(1).max(120),
+  // Recorded by the VHT at registration. Optional, so an app that predates them still syncs.
+  parish: z.string().trim().max(120).nullable().optional(),
+  subCounty: z.string().trim().max(120).nullable().optional(),
+  district: z.string().trim().max(120).nullable().optional(),
   phone: z.string().trim().max(32).nullable(),
   consentStatus: z.enum(CONSENT_STATES),
   createdBy: uuidSchema,
