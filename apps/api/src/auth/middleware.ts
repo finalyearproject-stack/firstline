@@ -10,6 +10,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { can, type Permission, type Role } from '@rhm/shared';
 import { ApiError } from '../middleware/errors.ts';
 import { verifyToken } from './jwt.ts';
+import type { Db } from '../db/index.ts';
 
 export interface AuthUser {
   id: string;
@@ -45,12 +46,32 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
     return;
   }
 
-  req.user = {
+  const user: AuthUser = {
     id: result.claims.sub,
     username: result.claims.username,
     role: result.claims.role,
   };
-  next();
+
+  // A valid signature is not enough: the account must still exist and be active. A
+  // suspended user is refused at once rather than when the token expires, and a token
+  // from before the database was rebuilt asks the VHT to sign in again, which is what
+  // lets the phone move its records to the recreated account.
+  const db = req.app?.locals?.db as Db | undefined;
+  if (!db) {
+    req.user = user;
+    next();
+    return;
+  }
+  db.get<{ status: string }>('SELECT status FROM users WHERE id = ?', [user.id])
+    .then((row) => {
+      if (!row || row.status !== 'ACTIVE') {
+        next(ApiError.unauthenticated('Your session is not valid. Please sign in again.'));
+        return;
+      }
+      req.user = user;
+      next();
+    })
+    .catch(next);
 }
 
 /** Requires the authenticated user to hold a specific permission. */

@@ -752,3 +752,44 @@ export async function listRecentScreenings(key: CryptoKey, limit = 5): Promise<R
 }
 
 export type { Sealed };
+
+/**
+ * Moves this phone's records from one account id to another, for the same VHT.
+ *
+ * When the server's database is rebuilt, the VHT's account is created again with the
+ * same username but a new id. The records on the phone still carry the old id, and the
+ * server only accepts records from the VHT who made them, so they are moved to the new
+ * id, in one transaction, and anything that was turned away is made due again.
+ */
+export async function reassignOwner(oldId: string, newId: string): Promise<number> {
+  if (!oldId || oldId === newId) return 0;
+  let moved = 0;
+  await commit(async () => {
+    await db().patients.filter((row) => row.createdBy === oldId).modify((row) => { row.createdBy = newId; });
+    await db().visits.filter((row) => row.chwId === oldId).modify((row) => { row.chwId = newId; });
+    await db().referrals.filter((row) => row.createdBy === oldId).modify((row) => { row.createdBy = newId; });
+    const now = Date.now();
+    const entries = await db().queue.toArray();
+    for (const entry of entries) {
+      const payload = JSON.parse(entry.payload) as Record<string, unknown>;
+      let changed = false;
+      for (const field of ['createdBy', 'chwId']) {
+        if (payload[field] === oldId) {
+          payload[field] = newId;
+          changed = true;
+        }
+      }
+      if (!changed && entry.status !== 'FAILED') continue;
+      moved += changed ? 1 : 0;
+      await db().queue.put({
+        ...entry,
+        payload: JSON.stringify(payload),
+        status: entry.status === 'SYNCING' ? entry.status : 'PENDING',
+        retryCount: 0,
+        lastError: null,
+        nextAttemptAt: now,
+      });
+    }
+  });
+  return moved;
+}

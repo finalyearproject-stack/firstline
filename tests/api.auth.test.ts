@@ -261,3 +261,18 @@ describe('user administration', () => {
       .expect(400);
   });
 });
+
+describe('a token whose account is gone or suspended', () => {
+  it('asks to sign in again when the account no longer exists, as after a database rebuild', async () => {
+    const { token } = issueToken({ id: '6f1e2d00-0000-4000-8000-0000000000ff', username: 'chw1', role: 'CHW' });
+    const res = await request(ctx.app).get('/api/v1/auth/me').set(bearer(token)).expect(401);
+    expect(res.body.error.message).toMatch(/sign in again/i);
+  });
+
+  it('refuses a suspended user at once, not only when the token expires', async () => {
+    const token = await login(ctx.app, 'chw1');
+    await request(ctx.app).get('/api/v1/auth/me').set(bearer(token)).expect(200);
+    await ctx.db.run("UPDATE users SET status = 'SUSPENDED' WHERE username = 'chw1'");
+    await request(ctx.app).get('/api/v1/auth/me').set(bearer(token)).expect(401);
+  });
+});

@@ -23,6 +23,7 @@ import { LocalDatabase, db, setDatabase, pendingCount } from '../apps/chw/src/db
 import { deriveKey, randomSalt } from '../apps/chw/src/db/crypto.ts';
 import {
   createPatient,
+  reassignOwner,
   deviceStats,
   getPatient,
   getPatientHistory,
@@ -339,6 +340,25 @@ describe('the CHW can work with no network at all (spec s4)', () => {
 });
 
 describe('zero data loss (spec s13)', () => {
+  it('moves the phone’s records to the same VHT’s recreated account, then sends them', async () => {
+    // The phone was set up against a database that has since been rebuilt: its records
+    // carry the VHT's old id, and the server now knows the VHT by a new one.
+    const oldId = '6f1e2d00-0000-4000-8000-0000000000aa';
+    const patient = await createPatient(key, oldId, {
+      firstName: 'Sarah', lastName: 'Nakimuli', phone: null, age: 40, sex: 'FEMALE',
+      village: 'Kasangati', consentStatus: 'GRANTED',
+    });
+
+    expect(await reassignOwner(oldId, chwId)).toBe(1);
+    expect((await db().patients.get(patient.id))?.createdBy).toBe(chwId);
+    const entry = (await db().queue.toArray()).find((e) => e.entityId === patient.id)!;
+    expect(JSON.parse(entry.payload).createdBy).toBe(chwId);
+
+    goOnline();
+    expect(await engine.runNow()).toMatchObject({ applied: 1 });
+    expect(await pendingCount()).toBe(0);
+  });
+
   beforeEach(() => goOffline());
 
   async function captureEncounter(firstName = 'Sarah') {

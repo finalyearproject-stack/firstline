@@ -19,6 +19,8 @@ import { serveClients } from './clients.ts';
 
 export function createApp(db: Db): Express {
   const app = express();
+  // Lets the auth middleware confirm that a token's account still exists and is active.
+  app.locals.db = db;
 
   // Behind a reverse proxy in production, so req.ip reflects the client rather than
   // the proxy — the rate limiter and the audit log both depend on it being right.

@@ -134,6 +134,18 @@ export async function seed(db: Db, log: (msg: string) => void = console.log): Pr
   // no users at all; the first administrator is created by the operator.
   const DEMO_PASSWORD = 'DemoPass2026';
 
+  // Fixed ids, so a rebuilt database recreates each demo account with the id it had
+  // before, and phones set up against the old database keep working.
+  const DEMO_IDS: Record<string, string> = {
+    admin: '6f1e2d00-0000-4000-8000-000000000001',
+    nurse: '6f1e2d00-0000-4000-8000-000000000002',
+    officer: '6f1e2d00-0000-4000-8000-000000000003',
+    chw1: '6f1e2d00-0000-4000-8000-000000000011',
+    chw2: '6f1e2d00-0000-4000-8000-000000000012',
+    chw3: '6f1e2d00-0000-4000-8000-000000000013',
+    chw4: '6f1e2d00-0000-4000-8000-000000000014',
+  };
+
   const userSpecs = [
     { username: 'admin',   name: 'System Administrator', role: 'ADMIN'    as const, village: null,      chw: null },
     { username: 'nurse',   name: 'Sister Proscovia Nalwoga', role: 'NURSE'    as const, village: 'Kasangati', chw: null },
@@ -157,7 +169,7 @@ export async function seed(db: Db, log: (msg: string) => void = console.log): Pr
     const existing = await db.get<{ id: string }>('SELECT id FROM users WHERE username = ?', [
       spec.username,
     ]);
-    const id = existing?.id ?? uuid();
+    const id = existing?.id ?? DEMO_IDS[spec.username] ?? uuid();
     userIds.set(spec.username, id);
 
     if (existing) continue;

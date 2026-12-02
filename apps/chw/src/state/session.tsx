@@ -15,6 +15,7 @@
  * The key never leaves this module, is never written anywhere, and is derived fresh
  * from the PIN on every unlock.
  */
+import { reassignOwner } from '../db/repository.ts';
 import {
   createContext,
   useCallback,
@@ -184,9 +185,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /**
    * Renews an expired server sign-in while unlocked.
    *
-   * Only the token changes: it is sealed under the same PIN-derived key, so the PIN, the
-   * encrypted records and the outbox are untouched. The account must be the one this
-   * phone was set up for; a different VHT signing in here would mix two people's work.
+   * The token is sealed under the same PIN-derived key, so the PIN, the encrypted records
+   * and the outbox are kept. The account must be the one this phone was set up for: a
+   * different VHT signing in here would mix two people's work. "The same account" means
+   * the same username. If the server's database was rebuilt, the account comes back with
+   * a new id, and the phone's records are moved to it so they can still be sent.
    */
   const renewSignIn = useCallback(async (password: string) => {
     if (!key || !user) throw new Error('Unlock the app first.');
@@ -198,9 +201,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (error instanceof ApiError) throw new Error(error.message);
       throw new Error('Could not reach the server. Try again when you have a connection.');
     }
-    if (response.user.id !== user.id) {
+    if (response.user.username.toLowerCase() !== user.username.toLowerCase()) {
       throw new Error('That is a different account. This phone belongs to ' + user.name + '.');
     }
+    if (response.user.id !== user.id) await reassignOwner(user.id, response.user.id);
 
     const session: StoredSession = { token: response.token, expiresAt: response.expiresAt, user: response.user };
     await setMeta(META_KEYS.session, await sealJson(key, session));
