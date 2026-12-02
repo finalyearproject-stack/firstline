@@ -74,15 +74,11 @@ function LoginScreen() {
 
   return (
     <div className="login">
-      {/* The product speaks for itself: the name, and a glimpse of the dashboard behind it. */}
       <section className="login__panel" aria-hidden="true">
         <div className="login__panel-brand">
-          <Mark size={36} />
+          <Mark size={64} />
           <span>FirstLine</span>
         </div>
-        <figure className="login__preview">
-          <img src={`${import.meta.env.BASE_URL}login-preview.jpg`} alt="" width={1300} height={822} />
-        </figure>
       </section>
       <div className="login__card">
         <div className="login__brand login__brand--plain">
