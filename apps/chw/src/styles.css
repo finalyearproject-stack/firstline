@@ -2685,3 +2685,15 @@ span.skeleton-wait { display: inline-block; }
 .intro-card__note { margin: 0 0 12px; font-size: 14px; color: var(--ink-600); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .intro-card { background: var(--surface-2); box-shadow: none; } }
 :root[data-theme='dark'] .intro-card { background: var(--surface-2); box-shadow: none; }
+
+/* Sign-in: a little more room around the name on the indigo. */
+.auth__hero { padding: max(44px, env(safe-area-inset-top)) 26px 52px; }
+.auth__sheet { padding-top: 32px; }
+
+/* Sign-in opening: the mark and name centred on the indigo, like the app's own splash,
+   so the white sheet starts lower and the form sits comfortably below it. */
+.auth__hero { padding: max(64px, env(safe-area-inset-top)) 24px 76px; text-align: center; }
+.auth__hero .auth__brand { flex-direction: column; justify-content: center; gap: 16px; }
+.auth__hero .auth__mark { width: 68px; height: 68px; border-radius: 18px; }
+.auth__hero .auth__name { font-size: 28px; letter-spacing: -0.03em; }
+.auth__hero .auth__tag { font-size: 14.5px; margin-top: 2px; }

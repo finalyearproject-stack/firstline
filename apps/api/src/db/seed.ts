@@ -470,26 +470,59 @@ export async function seed(db: Db, log: (msg: string) => void = console.log): Pr
     );
   }
 
+  await topUpDemo(db, log);
+
+  return {
+    users: userSpecs.length,
+    patients: PATIENT_COUNT,
+    visits: visitCount,
+    referrals: referralCount,
+    awareness: AWARENESS_SEED.length,
+    triage: counts,
+  };
+}
+
+/**
+ * Brings existing demo data up to date with features added after it was seeded: places
+ * the demo villages in their parish, sub-county and district, gives demo patients their
+ * full place, and adds sample care statuses if none exist yet. Safe to run on every
+ * start: it only fills gaps, and touches nothing outside the demo records.
+ */
+export async function topUpDemo(db: Db, log: (msg: string) => void = console.log): Promise<void> {
+  const now = Date.now();
+  const stamp = new Date(now).toISOString();
+
   // Locations, so the dashboard can group and filter by district, sub-county and parish.
   for (const place of DEMO_LOCATIONS) {
     await db.run(
       'INSERT INTO locations (village, parish, sub_county, district, created_at, updated_at)' +
         ' VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (village) DO NOTHING',
-      [place.village, place.parish, place.subCounty, place.district, iso(120), iso(120)],
+      [place.village, place.parish, place.subCounty, place.district, stamp, stamp],
+    );
+    await db.run(
+      'UPDATE patients SET parish = ?, sub_county = ?, district = ?' +
+        " WHERE local_id LIKE 'DEMO-%' AND village = ? AND district IS NULL",
+      [place.parish, place.subCounty, place.district, place.village],
     );
   }
 
   // Care statuses a nurse has already set, following each patient's latest referral, so
-  // the patient list shows a realistic mix. A separate random sequence keeps every figure
-  // above identical to earlier runs.
+  // the patient list shows a realistic mix. Skipped once any demo status exists. A
+  // separate random sequence keeps every other demo figure unchanged.
+  const existing = await db.get<{ n: number | string }>(
+    "SELECT COUNT(*) AS n FROM patient_status_events s JOIN patients p ON p.id = s.patient_id AND p.local_id LIKE 'DEMO-%'",
+  );
+  const nurse = await db.get<{ id: string }>("SELECT id FROM users WHERE username = 'nurse'");
+  if (Number(existing?.n ?? 0) > 0 || !nurse) return;
+
   const statusRandom = rng(20261110);
-  const nurseId = userIds.get('nurse')!;
   const latestReferrals = await db.all<{ patient_id: string; status: string; created_at: string; completed_at: string | null }>(
     'SELECT r.patient_id, r.status, r.created_at, r.completed_at FROM referrals r' +
       " JOIN patients p ON p.id = r.patient_id AND p.local_id LIKE 'DEMO-%'" +
       ' WHERE r.created_at = (SELECT MAX(r2.created_at) FROM referrals r2 WHERE r2.patient_id = r.patient_id)' +
       ' ORDER BY p.local_id',
   );
+  let added = 0;
   for (const referral of latestReferrals) {
     const roll = statusRandom();
     let status: string | null = null;
@@ -503,18 +536,11 @@ export async function seed(db: Db, log: (msg: string) => void = console.log): Pr
     )).toISOString();
     await db.run(
       'INSERT INTO patient_status_events (id, patient_id, status, note, set_by, set_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [uuid(), referral.patient_id, status, null, nurseId, setAt],
+      [uuid(), referral.patient_id, status, null, nurse.id, setAt],
     );
+    added += 1;
   }
-
-  return {
-    users: userSpecs.length,
-    patients: PATIENT_COUNT,
-    visits: visitCount,
-    referrals: referralCount,
-    awareness: AWARENESS_SEED.length,
-    triage: counts,
-  };
+  log(`  demo care statuses: ${added}`);
 }
 
 /** Removes every demo record, leaving real data untouched. */

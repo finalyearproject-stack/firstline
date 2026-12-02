@@ -323,7 +323,10 @@ describe('referrals and SMS minimisation (spec s10, s17)', () => {
     expect(body).toContain('Sarah');                 // first name only
     expect(body).toContain('Kasangati Health Centre IV');
     expect(body).not.toContain('Nakimuli');             // no surname
-    expect(body).not.toMatch(/165|100/);             // no readings
+    // No readings. The referral code and date are random and can contain the same digits,
+    // so they are set aside before looking for the systolic (165) or diastolic (100) value.
+    const prose = body.replace(/Show this code: \S+\./, '').replace(/Date: \S+\./, '');
+    expect(prose).not.toMatch(/\b(165|100)\b/);
     expect(auditSmsBody(body)).toEqual([]);          // no forbidden term
   });
 

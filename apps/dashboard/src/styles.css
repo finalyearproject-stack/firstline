@@ -2446,3 +2446,52 @@ table.grouped .group-row th, table.grouped .group-row td { background: var(--sur
 .welcome-note__links a::after { content: ' →'; }
 .welcome-note__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) { .welcome-note { flex-direction: column; } }
+
+/* Sign-in, roomier: the indigo panel sits inside the window with rounded corners, and
+   the form has rounder, taller fields with more space between them. */
+.login { gap: 16px; padding: 16px; }
+.login__panel { border-radius: 28px; }
+.login .login__card { width: min(380px, calc(100% - 48px)); }
+.login .login__card h1 { margin-bottom: 6px; }
+.login__brand--plain { margin-bottom: 32px; }
+.login .login__card .field { margin-bottom: 22px; }
+.login .login__card .field label { margin-bottom: 8px; }
+.login .login__card .input { min-height: 50px; padding: 0 16px; border-radius: 14px; font-size: 15px; }
+.login .login__card .btn { min-height: 50px; margin-top: 6px; border-radius: 14px; font-size: 15.5px; }
+.login .login__card > p { margin-top: 26px !important; }
+@media (max-width: 900px) {
+  .login { padding: 12px; gap: 12px; }
+  .login__panel { border-radius: 22px; }
+}
+
+/* Sign-in panel: the name at the top and a framed glimpse of the dashboard rising from
+   the lower corner, with a soft light behind it, so the panel shows what FirstLine is. */
+.login__panel {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-start;
+  align-items: stretch;
+  padding: 44px 48px;
+  background-image: radial-gradient(80% 60% at 85% 100%, rgba(111, 114, 239, 0.35), transparent 70%);
+}
+.login__panel-brand { flex-direction: row; align-items: center; gap: 12px; }
+.login__panel-brand span { font-size: 21px; letter-spacing: -0.02em; }
+.login__preview {
+  position: absolute;
+  left: 48px;
+  bottom: -56px;
+  margin: 0;
+  width: 150%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fafafa;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 30px 70px rgba(5, 5, 35, 0.55);
+  animation: preview-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.login__preview img { display: block; width: 100%; height: auto; }
+@keyframes preview-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .login__preview { animation: none; } }
+@media (max-width: 900px) {
+  .login__panel { padding: 22px 24px; background-image: none; }
+  .login__preview { display: none; }
+}

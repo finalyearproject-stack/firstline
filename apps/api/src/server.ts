@@ -7,7 +7,7 @@ import { config } from './config.ts';
 import { createApp } from './app.ts';
 import { getDb, closeDb } from './db/index.ts';
 import { migrate } from './db/migrate.ts';
-import { seed } from './db/seed.ts';
+import { seed, topUpDemo } from './db/seed.ts';
 import { installShippedRuleSet } from './routes/clinical.ts';
 
 async function main(): Promise<void> {
@@ -27,6 +27,9 @@ async function main(): Promise<void> {
     if (Number(users?.n ?? 0) === 0) {
       console.log('[db] empty database and SEED_DEMO=true: seeding FICTIONAL demo data');
       await seed(db, (msg) => console.log(`[db]${msg}`));
+    } else {
+      // Demo data seeded by an earlier version: fill in what newer features expect.
+      await topUpDemo(db, (msg) => console.log(`[db]${msg}`));
     }
   }
 
