@@ -2463,3 +2463,18 @@ table.grouped .group-row th, table.grouped .group-row td { background: var(--sur
   .login { padding: 12px; gap: 12px; }
   .login__panel { border-radius: 22px; }
 }
+
+/* Dark mode too: the sign-in form stands on the page without a box. The older dark-mode
+   card rules (higher specificity) gave it a background but no padding, so the fields ran
+   to its edges. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .login .login__card { background: transparent; border: none; box-shadow: none; }
+}
+:root[data-theme='dark'] .login .login__card { background: transparent; border: none; box-shadow: none; }
+
+/* Narrow windows: the indigo band keeps its own height and the form follows it closely,
+   instead of the spare height being shared between the two. */
+@media (max-width: 900px) {
+  .login { grid-template-rows: auto 1fr; align-content: start; }
+  .login .login__card { align-self: start; margin: 28px 0 32px; }
+}
